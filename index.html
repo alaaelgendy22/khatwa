@@ -5,24 +5,36 @@
 <meta name="theme-color" content="#244c40"><meta name="description" content="خطوة — مساحة خاصة للمتابعة اليومية.">
 <link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png">
 <link rel="apple-touch-icon" href="./icons/icon-192.png">
-<link rel="stylesheet" href="./style.css?v=2"><title>خطوة | يومي</title>
+<link rel="stylesheet" href="./style.css?v=3"><title>خطوة | يومي</title>
 </head>
 <body>
-<main class="shell">
+<main class="auth-shell" id="authGate">
+<div class="auth-card panel">
+  <div class="brand"><span class="brand-mark" aria-hidden="true">خ</span><div><b>خطوة</b><small>رفقة على الخير</small></div></div>
+  <h1>أهلًا بكِ في خطوة</h1>
+  <p>يومٌ جديد، خطوة جديدة.</p>
+  <p id="authStatus" role="status">جاري التحقق من الحساب…</p>
+  <button type="button" id="googleLogin" class="primary wide" hidden>الدخول بحساب جوجل</button>
+  <section id="legacyChoice" hidden><p>هل تريدين نقل سجل الصلاة والقرآن والعادات والأدعية الموجود على هذا الجهاز إلى مساحة هذا الحساب المحلية؟ يتم النقل مرة واحدة، مع الاحتفاظ بالنسخة الأصلية.</p><p class="helper">اختاري النقل فقط لو كان السجل القديم ملكك. إذا بدأتي حسابًا جديدًا، يمكنك استعادة نسخة احتياطية يدويًا لاحقًا.</p><button type="button" id="legacyImport" class="primary wide">نقل سجلي القديم</button><button type="button" id="legacySkip" class="secondary wide">البدء بسجل جديد</button></section>
+  <p class="helper">سجلك الشخصي يبقى على جهازك. حسابك يتيح الدعوات والمجموعات الخاصة.</p>
+</div></main>
+<main class="shell" id="appShell" hidden>
 <header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">خ</span><div><b>خطوة</b><small>يومٌ جديد، خطوة جديدة</small></div></div><button class="icon-button" id="themeButton" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي">☾</button></header>
 <section id="view" aria-live="off"></section>
 <p id="notice" class="toast" role="status" hidden></p>
 <dialog id="dialog"><form id="dialogForm"><header class="dialog-head"><h2 id="dialogTitle"></h2><button type="button" class="icon-button" data-action="close" aria-label="إغلاق">×</button></header><div id="dialogBody"></div><p id="dialogError" class="error" role="alert"></p><div class="dialog-actions"><button type="submit" class="primary" id="dialogSave">حفظ</button><button type="button" class="secondary" data-action="close">إلغاء</button></div></form></dialog>
 <input type="file" id="importFile" accept=".json,application/json" hidden>
 </main>
-<nav class="bottom-nav" aria-label="التنقل الرئيسي"><div class="nav-inner">
+<nav class="bottom-nav" id="mainNav" hidden aria-label="التنقل الرئيسي"><div class="nav-inner">
 <button data-tab="today" class="active"><span aria-hidden="true">⌂</span>يومي</button>
 <button data-tab="quran"><span aria-hidden="true">▤</span>القرآن</button>
 <button data-tab="habits"><span aria-hidden="true">✓</span>عاداتي</button>
 <button data-tab="calendar"><span aria-hidden="true">▦</span>التقويم</button>
 <button data-tab="duas"><span aria-hidden="true">♡</span>أدعيتي</button>
+<button data-tab="riqfa"><span aria-hidden="true">♧</span>رفقة</button>
 <button data-tab="settings"><span aria-hidden="true">⚙</span>الإعدادات</button>
 </div></nav>
 <noscript>يحتاج تطبيق خطوة إلى تفعيل جافاسكريبت في المتصفح.</noscript>
-<script src="./js/model.js?v=2" defer></script><script src="./js/prayer.js?v=2" defer></script><script src="./data/calendar.js?v=2" defer></script><script src="./js/calendar.js?v=2" defer></script><script src="./js/app.js?v=2" defer></script>
+<script src="./js/model.js?v=3" defer></script><script src="./js/prayer.js?v=3" defer></script><script src="./data/calendar.js?v=3" defer></script><script src="./js/calendar.js?v=3" defer></script>
+<script src="./vendor/supabase-2.121.0.js" defer></script><script src="./js/riqfa-config.js?v=3" defer></script><script src="./js/riqfa.js?v=3" defer></script><script src="./js/riqfa-auth.js?v=3" defer></script>
 </body></html>

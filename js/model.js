@@ -1,7 +1,14 @@
 'use strict';
 /* البيانات المحلية والمنطق المستقل عن الواجهة. */
 window.KhatwaModel = (() => {
-  const KEY='khatwa-v1';
+  const KEY='khatwa-v1', LEGACY_OWNER=KEY+':legacy-owner';
+  let activeAccount=null, activeKey=KEY;
+  // Called only after the authentication gate verifies an account.
+  function scopeAccount(id){
+    if(typeof id!=='string'||!/^([0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12})$/i.test(id))throw Error('معرّف الحساب غير صالح.');
+    activeAccount=id.toLowerCase();
+    activeKey=KEY+':account:'+activeAccount;
+  }
   const UNITS={pages:{label:'صفحة',plural:'صفحات',total:604,note:'مصحف المدينة (٦٠٤ صفحات)'},verses:{label:'آية',plural:'آيات',total:6236,note:'العدّ الكوفي (٦٢٣٦ آية)'},juz:{label:'جزء',plural:'أجزاء',total:30,note:'٣٠ جزءًا'}};
   const GROUPS=[
     {name:'الفجر',key:'Fajr',items:[['fajr-s','ركعتان سنة قبلية','سنة',true],['fajr-f','فرض الفجر','فرض',true]]},
@@ -35,8 +42,30 @@ window.KhatwaModel = (() => {
     } return true;
   }
   function migrate(s){if(s&&s.version===1)return {...s,version:2,profile:{name:'',hijriOffset:0},duas:[]};return s}
-  function read(){try{const raw=localStorage.getItem(KEY); if(!raw)return {state:fresh(),error:null}; const s=migrate(JSON.parse(raw)); if(!validate(s))throw Error(); return {state:s,error:null};}catch{return {state:fresh(),error:'تعذر قراءة البيانات المحفوظة. احفظي نسخة احتياطية قبل أي تعديل أو استعيدي نسخة سليمة.'}}}
-  function save(s){if(!validate(s))throw Error('بيانات غير صالحة');localStorage.setItem(KEY,JSON.stringify(s))}
+  function read(){try{const raw=localStorage.getItem(activeKey); if(!raw)return {state:fresh(),error:null}; const s=migrate(JSON.parse(raw)); if(!validate(s))throw Error(); return {state:s,error:null};}catch{return {state:fresh(),error:'تعذر قراءة البيانات المحفوظة. احفظي نسخة احتياطية قبل أي تعديل أو استعيدي نسخة سليمة.'}}}
+  function save(s){if(!validate(s))throw Error('بيانات غير صالحة');localStorage.setItem(activeKey,JSON.stringify(s))}
+  function legacyAvailable(){
+    if(!activeAccount)return false;
+    try {
+      const owner=localStorage.getItem(LEGACY_OWNER),raw=localStorage.getItem(KEY);
+      return (!owner||owner===activeAccount)&&!localStorage.getItem(activeKey)&&!!raw&&validate(migrate(JSON.parse(raw)));
+    }catch{return false}
+  }
+  // Explicit, one-time import. Keep the original intact and serialize concurrent tabs.
+  async function claimLegacy(){
+    if(!activeAccount)throw Error('سجّلي الدخول أولًا.');
+    if(!globalThis.navigator?.locks?.request)throw Error('انقلي نسخة احتياطية يدويًا؛ الاستيراد الآمن المباشر غير متاح في هذا المتصفح.');
+    const id=activeAccount,key=activeKey;
+    return navigator.locks.request(KEY+':claim-legacy',async()=>{
+      if(activeAccount!==id||activeKey!==key||!legacyAvailable())throw Error('لا يوجد سجل قديم متاح للنقل إلى هذا الحساب.');
+      const s=migrate(JSON.parse(localStorage.getItem(KEY)));
+      if(!validate(s))throw Error('السجل القديم غير صالح.');
+      // Reserve before writing. If storage is full, the same account may retry.
+      localStorage.setItem(LEGACY_OWNER,id);
+      localStorage.setItem(key,JSON.stringify(s));
+      return true;
+    });
+  }
   function day(s,k){return s.days[k]||(s.days[k]={prayers:{},habits:{},exempt:false,quran:{unit:s.quran.unit,target:s.quran.target,read:0,round:s.quran.round}})}
   function habitsFor(s,k){return s.habits.filter(h=>h.created<=k&&(!h.archived||h.archived>k))}
   function stats(s,k){
@@ -46,5 +75,5 @@ window.KhatwaModel = (() => {
   }
   function setReading(s,k,n){const d=day(s,k),u=UNITS[d.quran.unit];if(!integer(n,0,u.total))throw Error('أدخلي مقدارًا صحيحًا.');const base=d.quran.roundStartRead||0,delta=Math.max(0,n-base)-Math.max(0,d.quran.read-base); d.quran.read=n;
     if(k===dateKey()&&d.quran.unit===s.quran.unit&&d.quran.round===s.quran.round)s.quran.position=Math.max(0,Math.min(u.total,s.quran.position+delta))}
-  return {KEY,UNITS,GROUPS,PRAYERS,required,fards,dateKey,parseDate,shift,validDate,integer,uid,fresh,migrate,validate,read,save,day,habitsFor,stats,setReading};
+  return {KEY,UNITS,GROUPS,PRAYERS,required,fards,dateKey,parseDate,shift,validDate,integer,uid,fresh,migrate,validate,scopeAccount,legacyAvailable,claimLegacy,read,save,day,habitsFor,stats,setReading};
 })();

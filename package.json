@@ -1,0 +1,1 @@
+{"name":"khatwa","version":"1.2.0","private":true,"scripts":{"test":"node tests/model.cjs && node tests/calendar.cjs && node tests/account-storage.cjs","vendor":"node scripts/vendor.cjs"},"dependencies":{"@supabase/supabase-js":"2.121.0"}}
