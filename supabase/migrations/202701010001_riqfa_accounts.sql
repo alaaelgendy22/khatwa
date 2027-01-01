@@ -2,6 +2,11 @@
 -- Apply only to a dedicated Khatwa Supabase project after review. No personal journals are uploaded.
 begin;
 
+-- Privileged implementations live outside the exposed API schema.
+create schema riqfa_private;
+revoke all on schema riqfa_private from public, anon, authenticated;
+grant usage on schema riqfa_private to authenticated;
+
 create table public.riqfa_profiles (
   id uuid primary key references auth.users(id) on delete cascade,
   display_name text not null check (char_length(btrim(display_name)) between 1 and 60),
@@ -51,22 +56,22 @@ alter table public.riqfa_invites enable row level security;
 
 revoke all on public.riqfa_profiles,public.riqfa_friendships,public.riqfa_groups,public.riqfa_members,public.riqfa_invites from public,anon,authenticated;
 
-create function public.riqfa_set_profile(p_name text)
+create function riqfa_private.riqfa_set_profile(p_name text)
 returns text language plpgsql security definer set search_path='' as $$
 declare me uuid := auth.uid(); clean_name text := btrim(p_name);
 begin
- if me is null then raise exception 'Authentication required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Authentication required'; end if;
  if clean_name is null or char_length(clean_name) not between 1 and 60 then raise exception 'Invalid display name'; end if;
  insert into public.riqfa_profiles(id,display_name) values(me,clean_name)
  on conflict(id) do update set display_name=excluded.display_name;
  return clean_name;
 end $$;
 
-create function public.riqfa_create_group(p_name text)
+create function riqfa_private.riqfa_create_group(p_name text)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare me uuid:=auth.uid(); gid uuid; clean_name text:=btrim(p_name);
 begin
- if me is null or not exists(select 1 from public.riqfa_profiles where id=me) then raise exception 'Profile required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from public.riqfa_profiles where id=me) then raise exception 'Profile required'; end if;
  if clean_name is null or char_length(clean_name) not between 1 and 80 then raise exception 'Invalid group name'; end if;
  -- Serialize changes for this owner.
  perform 1 from public.riqfa_profiles where id=me for update;
@@ -76,11 +81,11 @@ begin
  return gid;
 end $$;
 
-create function public.riqfa_make_invite(p_group_id uuid default null)
+create function riqfa_private.riqfa_make_invite(p_group_id uuid default null)
 returns uuid language plpgsql security definer set search_path='' as $$
 declare me uuid:=auth.uid(); token uuid;
 begin
- if me is null or not exists(select 1 from public.riqfa_profiles where id=me) then raise exception 'Profile required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from public.riqfa_profiles where id=me) then raise exception 'Profile required'; end if;
  if p_group_id is not null and not exists(select 1 from public.riqfa_groups where id=p_group_id and owner_id=me) then raise exception 'Group owner required'; end if;
  perform 1 from public.riqfa_profiles where id=me for update;
  if (select count(*) from public.riqfa_invites where issuer=me and created_at>now()-interval '1 hour')>=20 then raise exception 'Invite rate limit'; end if;
@@ -88,11 +93,11 @@ begin
  return token;
 end $$;
 
-create function public.riqfa_redeem_invite(p_code uuid)
+create function riqfa_private.riqfa_redeem_invite(p_code uuid)
 returns text language plpgsql security definer set search_path='' as $$
 declare me uuid:=auth.uid(); iv public.riqfa_invites%rowtype;
 begin
- if me is null or not exists(select 1 from public.riqfa_profiles where id=me) then raise exception 'Profile required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from public.riqfa_profiles where id=me) then raise exception 'Profile required'; end if;
  select * into iv from public.riqfa_invites where code=p_code for update;
  if not found or iv.expires_at<=now() or iv.redeemed_at is not null or iv.revoked_at is not null then raise exception 'Invite unavailable'; end if;
  if iv.issuer=me then raise exception 'Cannot accept own invite'; end if;
@@ -109,49 +114,49 @@ begin
  return case when iv.group_id is null then 'friend' else 'group' end;
 end $$;
 
-create function public.riqfa_revoke_invite(p_code uuid)
+create function riqfa_private.riqfa_revoke_invite(p_code uuid)
 returns boolean language plpgsql security definer set search_path='' as $$
 begin
- if auth.uid() is null then raise exception 'Authentication required'; end if;
+ if auth.uid() is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Authentication required'; end if;
  update public.riqfa_invites set revoked_at=now()
  where code=p_code and issuer=auth.uid() and redeemed_at is null and revoked_at is null;
  return found;
 end $$;
 
-create function public.riqfa_remove_friend(p_friend_id uuid)
+create function riqfa_private.riqfa_remove_friend(p_friend_id uuid)
 returns boolean language plpgsql security definer set search_path='' as $$
 declare me uuid:=auth.uid();
 begin
- if me is null then raise exception 'Authentication required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Authentication required'; end if;
  delete from public.riqfa_friendships where first_id=least(me,p_friend_id) and second_id=greatest(me,p_friend_id);
  return found;
 end $$;
 
-create function public.riqfa_leave_group(p_group_id uuid)
+create function riqfa_private.riqfa_leave_group(p_group_id uuid)
 returns boolean language plpgsql security definer set search_path='' as $$
 declare me uuid:=auth.uid();
 begin
- if me is null then raise exception 'Authentication required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Authentication required'; end if;
  if exists(select 1 from public.riqfa_groups where id=p_group_id and owner_id=me) then raise exception 'Group owner cannot leave'; end if;
  delete from public.riqfa_members where group_id=p_group_id and user_id=me;
  return found;
 end $$;
 
-create function public.riqfa_remove_member(p_group_id uuid,p_user_id uuid)
+create function riqfa_private.riqfa_remove_member(p_group_id uuid,p_user_id uuid)
 returns boolean language plpgsql security definer set search_path='' as $$
 declare me uuid:=auth.uid();
 begin
- if me is null or not exists(select 1 from public.riqfa_groups where id=p_group_id and owner_id=me) then raise exception 'Group owner required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' or not exists(select 1 from public.riqfa_groups where id=p_group_id and owner_id=me) then raise exception 'Group owner required'; end if;
  if p_user_id=me then raise exception 'Owner cannot be removed'; end if;
  delete from public.riqfa_members where group_id=p_group_id and user_id=p_user_id;
  return found;
 end $$;
 
-create function public.riqfa_network()
+create function riqfa_private.riqfa_network()
 returns jsonb language plpgsql stable security definer set search_path='' as $$
 declare me uuid:=auth.uid(); profile_name text;
 begin
- if me is null then raise exception 'Authentication required'; end if;
+ if me is null or coalesce(auth.jwt()->>'is_anonymous','false')='true' then raise exception 'Authentication required'; end if;
  select display_name into profile_name from public.riqfa_profiles where id=me;
  return jsonb_build_object(
    'profile_name',profile_name,
@@ -166,6 +171,28 @@ begin
      from public.riqfa_invites i where i.issuer=me and i.redeemed_at is null and i.revoked_at is null and i.expires_at>now()),'[]'::jsonb));
 end $$;
 
-revoke all on function public.riqfa_set_profile(text), public.riqfa_create_group(text),public.riqfa_make_invite(uuid),public.riqfa_redeem_invite(uuid),public.riqfa_revoke_invite(uuid),public.riqfa_remove_friend(uuid),public.riqfa_leave_group(uuid),public.riqfa_remove_member(uuid,uuid),public.riqfa_network() from public,anon;
+-- Exposed RPCs are SECURITY INVOKER wrappers, not privileged implementations.
+create function public.riqfa_set_profile(p_name text) returns text
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_set_profile(p_name) $$;
+create function public.riqfa_create_group(p_name text) returns uuid
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_create_group(p_name) $$;
+create function public.riqfa_make_invite(p_group_id uuid default null) returns uuid
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_make_invite(p_group_id) $$;
+create function public.riqfa_redeem_invite(p_code uuid) returns text
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_redeem_invite(p_code) $$;
+create function public.riqfa_revoke_invite(p_code uuid) returns boolean
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_revoke_invite(p_code) $$;
+create function public.riqfa_remove_friend(p_friend_id uuid) returns boolean
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_remove_friend(p_friend_id) $$;
+create function public.riqfa_leave_group(p_group_id uuid) returns boolean
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_leave_group(p_group_id) $$;
+create function public.riqfa_remove_member(p_group_id uuid,p_user_id uuid) returns boolean
+language sql security invoker set search_path='' as $$ select riqfa_private.riqfa_remove_member(p_group_id,p_user_id) $$;
+create function public.riqfa_network() returns jsonb
+language sql stable security invoker set search_path='' as $$ select riqfa_private.riqfa_network() $$;
+
+revoke all on all functions in schema riqfa_private from public, anon, authenticated;
+grant execute on all functions in schema riqfa_private to authenticated;
+revoke all on function public.riqfa_set_profile(text), public.riqfa_create_group(text),public.riqfa_make_invite(uuid),public.riqfa_redeem_invite(uuid),public.riqfa_revoke_invite(uuid),public.riqfa_remove_friend(uuid),public.riqfa_leave_group(uuid),public.riqfa_remove_member(uuid,uuid),public.riqfa_network() from public,anon,authenticated;
 grant execute on function public.riqfa_set_profile(text), public.riqfa_create_group(text),public.riqfa_make_invite(uuid),public.riqfa_redeem_invite(uuid),public.riqfa_revoke_invite(uuid),public.riqfa_remove_friend(uuid),public.riqfa_leave_group(uuid),public.riqfa_remove_member(uuid,uuid),public.riqfa_network() to authenticated;
 commit;
