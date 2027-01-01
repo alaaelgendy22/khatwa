@@ -1,0 +1,23 @@
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const files=new Map(),localStorage={getItem:k=>files.get(k)||null,setItem:(k,v)=>files.set(k,v)};
+const context=vm.createContext({window:{},localStorage,console,Intl,AbortController,URLSearchParams,setTimeout,clearTimeout,fetch:async(url)=>{assert.match(url,/method=5/);return {ok:true,json:async()=>({code:200,data:{timings:{Fajr:'05:25',Sunrise:'06:55',Dhuhr:'12:05',Asr:'15:00',Maghrib:'17:10',Isha:'18:36'},meta:{timezone:'Africa/Cairo'}}})}}});
+for (const file of ['model','prayer'])vm.runInContext(fs.readFileSync(__dirname+'/../js/'+file+'.js','utf8'),context);
+const M=context.window.KhatwaModel,P=context.window.KhatwaPrayer;
+(async()=>{
+const s=M.fresh(),k=M.dateKey(),day=M.day(s,k);
+assert.equal(M.validate(s),true);assert.equal(M.PRAYERS.length,14);assert.equal(M.required.length,10);
+assert.equal(M.stats(s,k).percent,0);day.prayers.witr=true;assert.equal(M.stats(s,k).percent,0);
+day.prayers['fajr-f']=true;assert.equal(M.stats(s,k).fardDone,1);assert.equal(M.stats(s,k).percent,9);
+day.exempt=true;assert.equal(M.stats(s,k).prayerTotal,0);day.exempt=false;
+M.setReading(s,k,5);assert.equal(s.quran.position,5);assert.equal(M.stats(s,k).qRatio,1);
+M.setReading(s,M.shift(k,-1),2);assert.equal(s.quran.position,5);
+s.quran.position=0;s.quran.round=2;day.quran.round=2;day.quran.roundStartRead=day.quran.read;
+M.setReading(s,k,6);assert.equal(s.quran.position,1);M.setReading(s,k,0);assert.equal(s.quran.position,0);
+s.habits.push({id:'habit-a',name:'عادة',created:k,archived:null});assert.equal(M.habitsFor(s,k).length,1);day.habits['habit-a']=true;assert.equal(M.stats(s,k).habitDone,1);
+s.habits[0].archived=k;assert.equal(M.habitsFor(s,k).length,0);
+assert.equal(M.validate(s),true);M.save(s);assert.equal(M.read().state.quran.round,2);
+const invalid=JSON.parse(JSON.stringify(s));invalid.quran.position=100000;assert.equal(M.validate(invalid),false);
+assert.equal(M.validDate('2027-02-30'),false);
+const entry=await P.fetchTimes(s.location,k);assert.equal(entry.times.Fajr,'05:25');assert.equal(P.cached(s.location,k).times.Fajr,'05:25');assert.equal(P.cached(s.location,M.shift(k,-1)),null);
+console.log('PASS: state validation, 14 prayer items, required/optional, exclusion, Quran progress, past day, new round, habit archive, persistence, invalid backup, date and mocked prayer API/cache.');
+})().catch(e=>{console.error(e);process.exit(1)});

@@ -1,0 +1,26 @@
+<!doctype html>
+<html lang="ar" dir="rtl">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#244c40"><meta name="description" content="خطوة — مساحة خاصة للمتابعة اليومية.">
+<link rel="manifest" href="./manifest.webmanifest"><link rel="icon" href="./icons/icon-192.png">
+<link rel="apple-touch-icon" href="./icons/icon-192.png">
+<link rel="stylesheet" href="./style.css"><title>خطوة | يومي</title>
+</head>
+<body>
+<main class="shell">
+<header class="topbar"><div class="brand"><span class="brand-mark" aria-hidden="true">خ</span><div><b>خطوة</b><small>يومٌ جديد، خطوة جديدة</small></div></div><button class="icon-button" id="themeButton" aria-label="تبديل الوضع الليلي" title="تبديل الوضع الليلي">☾</button></header>
+<section id="view" aria-live="off"></section>
+<p id="notice" class="toast" role="status" hidden></p>
+<dialog id="dialog"><form id="dialogForm"><header class="dialog-head"><h2 id="dialogTitle"></h2><button type="button" class="icon-button" data-action="close" aria-label="إغلاق">×</button></header><div id="dialogBody"></div><p id="dialogError" class="error" role="alert"></p><div class="dialog-actions"><button type="submit" class="primary" id="dialogSave">حفظ</button><button type="button" class="secondary" data-action="close">إلغاء</button></div></form></dialog>
+<input type="file" id="importFile" accept=".json,application/json" hidden>
+</main>
+<nav class="bottom-nav" aria-label="التنقل الرئيسي"><div class="nav-inner">
+<button data-tab="today" class="active"><span aria-hidden="true">⌂</span>يومي</button>
+<button data-tab="quran"><span aria-hidden="true">▤</span>القرآن</button>
+<button data-tab="habits"><span aria-hidden="true">✓</span>عاداتي</button>
+<button data-tab="settings"><span aria-hidden="true">⚙</span>الإعدادات</button>
+</div></nav>
+<noscript>يحتاج تطبيق خطوة إلى تفعيل جافاسكريبت في المتصفح.</noscript>
+<script src="./js/model.js" defer></script><script src="./js/prayer.js" defer></script><script src="./js/app.js" defer></script>
+</body></html>
