@@ -1,6 +1,6 @@
 'use strict';
-const CACHE='khatwa-shell-v2';
-const ASSETS=['./','./index.html','./style.css?v=2','./js/model.js?v=2','./js/prayer.js?v=2','./data/calendar.js?v=2','./js/calendar.js?v=2','./js/app.js?v=2','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./data/content.json?v=2'];
+const CACHE='khatwa-shell-v3';
+const ASSETS=['./','./index.html','./style.css?v=3','./js/model.js?v=3','./js/prayer.js?v=3','./data/calendar.js?v=3','./js/calendar.js?v=3','./js/app.js?v=3','./vendor/supabase-2.121.0.js','./js/riqfa-config.js?v=3','./js/riqfa-auth.js?v=3','./js/riqfa.js?v=3','./manifest.webmanifest','./icons/icon-192.png','./icons/icon-512.png','./data/content.json?v=3'];
 self.addEventListener('install',e=>{e.waitUntil(caches.open(CACHE).then(c=>c.addAll(ASSETS)).then(()=>self.skipWaiting()))});
 self.addEventListener('activate',e=>{e.waitUntil(caches.keys().then(keys=>Promise.all(keys.filter(k=>k.startsWith('khatwa-shell-')&&k!==CACHE).map(k=>caches.delete(k)))).then(()=>self.clients.claim()))});
 self.addEventListener('fetch',e=>{
