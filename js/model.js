@@ -20,21 +20,22 @@ window.KhatwaModel = (() => {
   const integer=(n,min,max)=>Number.isInteger(n)&&n>=min&&n<=max;
   const str=(s,max)=>typeof s==='string'&&s.trim().length>0&&s.length<=max;
   const uid=()=>globalThis.crypto?.randomUUID?.() || Date.now().toString(36)+Math.random().toString(36).slice(2);
-  function fresh(){return {version:1,theme:'system',location:{mode:'city',city:'Alexandria',country:'Egypt',label:'الإسكندرية، مصر'},quran:{unit:'pages',target:5,position:0,round:1},habits:[],days:{}}}
+  function fresh(){return {version:2,profile:{name:'',hijriOffset:0},duas:[],theme:'system',location:{mode:'city',city:'Alexandria',country:'Egypt',label:'الإسكندرية، مصر'},quran:{unit:'pages',target:5,position:0,round:1},habits:[],days:{}}}
   function validLocation(l){return l&&str(l.label,100)&&(l.mode==='city'&&str(l.city,80)&&str(l.country,80)||l.mode==='coords'&&Number.isFinite(l.lat)&&Math.abs(l.lat)<=90&&Number.isFinite(l.lon)&&Math.abs(l.lon)<=180)}
   function validate(s){
-    if(!s||s.version!==1||!['system','light','dark'].includes(s.theme)||!validLocation(s.location))return false;
+    if(!s||s.version!==2||!s.profile||typeof s.profile.name!=='string'||s.profile.name.length>60||!integer(s.profile.hijriOffset,-2,2)||!Array.isArray(s.duas)||s.duas.length>500||new Set(s.duas.map(d=>d?.id)).size!==s.duas.length||!s.duas.every(d=>d&&str(d.id,100)&&/^[a-zA-Z0-9-]+$/.test(d.id)&&str(d.title,100)&&str(d.text,5000))||!['system','light','dark'].includes(s.theme)||!validLocation(s.location))return false;
     const q=s.quran,u=q&&UNITS[q.unit]; if(!u||!integer(q.target,1,u.total)||!integer(q.position,0,u.total)||!integer(q.round,1,999999))return false;
     if(!Array.isArray(s.habits)||s.habits.length>2000||new Set(s.habits.map(h=>h?.id)).size!==s.habits.length)return false;
     for(const h of s.habits)if(!h||!str(h.id,100)||!/^[a-zA-Z0-9-]+$/.test(h.id)||!str(h.name,100)||!validDate(h.created)||!(h.archived===null||validDate(h.archived)&&h.archived>=h.created))return false;
     if(!s.days||typeof s.days!=='object'||Array.isArray(s.days)||Object.keys(s.days).length>20000)return false;
     for(const [k,d] of Object.entries(s.days)){
-      if(!validDate(k)||!d||typeof d.exempt!=='boolean'||!d.prayers||Array.isArray(d.prayers)||!d.habits||Array.isArray(d.habits))return false;
+      if(!validDate(k)||!d||typeof d.exempt!=='boolean'||(d.fasting!==undefined&&typeof d.fasting!=='boolean')||!d.prayers||Array.isArray(d.prayers)||!d.habits||Array.isArray(d.habits))return false;
       if(!Object.entries(d.prayers).every(([id,v])=>PRAYERS.some(p=>p[0]===id)&&typeof v==='boolean')||!Object.entries(d.habits).every(([id,v])=>s.habits.some(h=>h.id===id)&&typeof v==='boolean'))return false;
       const dq=d.quran,du=dq&&UNITS[dq.unit]; if(!du||!integer(dq.target,1,du.total)||!integer(dq.read,0,du.total)||!integer(dq.round,1,999999)||(dq.roundStartRead!==undefined&&!integer(dq.roundStartRead,0,du.total)))return false;
     } return true;
   }
-  function read(){try{const raw=localStorage.getItem(KEY); if(!raw)return {state:fresh(),error:null}; const s=JSON.parse(raw); if(!validate(s))throw Error(); return {state:s,error:null};}catch{return {state:fresh(),error:'تعذر قراءة البيانات المحفوظة. احفظي نسخة احتياطية قبل أي تعديل أو استعيدي نسخة سليمة.'}}}
+  function migrate(s){if(s&&s.version===1)return {...s,version:2,profile:{name:'',hijriOffset:0},duas:[]};return s}
+  function read(){try{const raw=localStorage.getItem(KEY); if(!raw)return {state:fresh(),error:null}; const s=migrate(JSON.parse(raw)); if(!validate(s))throw Error(); return {state:s,error:null};}catch{return {state:fresh(),error:'تعذر قراءة البيانات المحفوظة. احفظي نسخة احتياطية قبل أي تعديل أو استعيدي نسخة سليمة.'}}}
   function save(s){if(!validate(s))throw Error('بيانات غير صالحة');localStorage.setItem(KEY,JSON.stringify(s))}
   function day(s,k){return s.days[k]||(s.days[k]={prayers:{},habits:{},exempt:false,quran:{unit:s.quran.unit,target:s.quran.target,read:0,round:s.quran.round}})}
   function habitsFor(s,k){return s.habits.filter(h=>h.created<=k&&(!h.archived||h.archived>k))}
@@ -45,5 +46,5 @@ window.KhatwaModel = (() => {
   }
   function setReading(s,k,n){const d=day(s,k),u=UNITS[d.quran.unit];if(!integer(n,0,u.total))throw Error('أدخلي مقدارًا صحيحًا.');const base=d.quran.roundStartRead||0,delta=Math.max(0,n-base)-Math.max(0,d.quran.read-base); d.quran.read=n;
     if(k===dateKey()&&d.quran.unit===s.quran.unit&&d.quran.round===s.quran.round)s.quran.position=Math.max(0,Math.min(u.total,s.quran.position+delta))}
-  return {KEY,UNITS,GROUPS,PRAYERS,required,fards,dateKey,parseDate,shift,validDate,integer,uid,fresh,validate,read,save,day,habitsFor,stats,setReading};
+  return {KEY,UNITS,GROUPS,PRAYERS,required,fards,dateKey,parseDate,shift,validDate,integer,uid,fresh,migrate,validate,read,save,day,habitsFor,stats,setReading};
 })();
