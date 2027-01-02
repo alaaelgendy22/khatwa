@@ -10,7 +10,7 @@ window.KhatwaCalendar=(()=>{
  let prohibited=m===10&&d===1||m===12&&d>=10&&d<=13;
  if([1,7,11,12].includes(m))ids.push('sacred');
  if(m===1)ids.push('muharram');if(m===8)ids.push('shaaban');
- if(m===9){ids.push('ramadan');if(d>=20)ids.push('lastTen')}
+ if(m===9){ids.push('ramadan');if(d===20)ids.push('lastTenStart');else if(d>=21)ids.push('lastTen')}
  if(m===10&&d>1)ids.push('shawwal');if(m===12&&d<=10)ids.push('firstTen');
  if(m===1&&d===9)ids.push('tasua');if(m===1&&d===10)ids.push('ashura');if(m===12&&d===9)ids.push('arafa');
  if(m===10&&d===1)ids.push('fitr');if(m===12&&d===10)ids.push('adha');if(m===12&&d>=11&&d<=13)ids.push('tashriq');

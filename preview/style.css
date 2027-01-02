@@ -23,3 +23,15 @@
 .rq-group,.rq-invite{margin-top:14px;padding-top:13px;border-top:1px solid var(--line)}
 .rq-code{display:block;width:100%;font-size:13px;margin:10px 0;border:1px solid var(--line);background:var(--bg);color:var(--ink);border-radius:10px;padding:10px;box-sizing:border-box}
 @media(max-width:360px){.bottom-nav button{font-size:10px}.auth-shell{padding:14px}.auth-card{padding:21px}}
+
+/* v1.3: distinct religious categories and evidence. */
+.prayer-guide{font-size:.82rem;margin:4px 0 9px;padding:5px 8px;color:var(--muted);border-radius:8px;line-height:1.7}
+.prayer-guide summary{cursor:pointer;font-weight:600}
+.prayer-guide p{margin:8px 0 4px}
+.prayer-guide .source-links{display:flex;gap:8px;flex-wrap:wrap}
+.excuse-choice{display:flex;align-items:center;gap:10px;padding:10px 0}
+.excuse-choice input{width:19px;height:19px;accent-color:#497b67}
+.night-label{display:block;font-size:.78rem;font-weight:600}
+.friday-mode{margin:9px 0}
+.hero .hero-copy p{line-height:1.65}
+.hero .ring-inner strong{font-size:1.2rem}

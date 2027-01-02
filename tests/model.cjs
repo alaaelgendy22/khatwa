@@ -5,9 +5,22 @@ for (const file of ['model','prayer'])vm.runInContext(fs.readFileSync(__dirname+
 const M=context.window.KhatwaModel,P=context.window.KhatwaPrayer;
 (async()=>{
 const s=M.fresh(),k=M.dateKey(),day=M.day(s,k);
-assert.equal(M.validate(s),true);assert.equal(M.PRAYERS.length,14);assert.equal(M.required.length,10);
+assert.equal(M.validate(s),true);assert.equal(M.PRAYERS.length,17);assert.equal(M.required.length,10);
 assert.equal(M.stats(s,k).percent,0);day.prayers.witr=true;assert.equal(M.stats(s,k).percent,0);
-day.prayers['fajr-f']=true;assert.equal(M.stats(s,k).fardDone,1);assert.equal(M.stats(s,k).percent,9);
+day.prayers['fajr-f']=true;assert.equal(M.stats(s,k).fardDone,1);assert.equal(M.stats(s,k).percent,0);
+assert.equal(M.stats(s,k).fardPercent,20);
+assert.equal(M.stats(s,k).sunnahTotal,5);
+day.prayers['asr-s']=true;assert.equal(M.stats(s,k).optionalDone,2);
+assert.deepEqual(Array.from(M.GROUPS.find(g=>g.key==='Asr').items,p=>p[0]),['asr-f']);
+M.setExcuses(day,['Fajr']);assert.equal(M.stats(s,k).fardTotal,4);assert.equal(M.stats(s,k).fardDone,0);assert.equal(M.togglePrayer(day,k,'fajr-f'),false);assert.equal(day.prayers['fajr-f'],true);
+M.setExcuses(day,[]);assert.equal(M.stats(s,k).fardDone,1);
+assert.equal(M.togglePrayer(day,k,'maghrib-pre'),true);assert.equal(day.extraPrayers['maghrib-pre'],true);assert.equal(day.prayers['maghrib-pre'],undefined);
+const fri='2026-12-25',f=M.day(s,fri);f.prayers['dhuhr-f']=true;M.setFridayMode(f,fri,'jumuah');
+assert.equal(M.stats(s,fri).fardTotal,5);assert.equal(M.stats(s,fri).sunnahTotal,3);
+assert.equal(M.togglePrayer(f,fri,'dhuhr-f'),false);assert.equal(M.togglePrayer(f,fri,'jumuah-f'),true);
+M.setFridayMode(f,fri,'dhuhr');assert.equal(f.prayers['dhuhr-f'],true);assert.equal(f.extraPrayers['jumuah-f'],true);
+M.setFridayMode(f,fri,'jumuah');assert.equal(M.stats(s,fri).fardDone,1);
+assert.throws(()=>M.setFridayMode(M.day(s,'2027-01-02'),'2027-01-02','jumuah'));
 day.exempt=true;assert.equal(M.stats(s,k).prayerTotal,0);day.exempt=false;
 M.setReading(s,k,5);assert.equal(s.quran.position,5);assert.equal(M.stats(s,k).qRatio,1);
 M.setReading(s,M.shift(k,-1),2);assert.equal(s.quran.position,5);
@@ -19,5 +32,8 @@ assert.equal(M.validate(s),true);M.save(s);assert.equal(M.read().state.quran.rou
 const invalid=JSON.parse(JSON.stringify(s));invalid.quran.position=100000;assert.equal(M.validate(invalid),false);
 assert.equal(M.validDate('2027-02-30'),false);
 const entry=await P.fetchTimes(s.location,k);assert.equal(entry.times.Fajr,'05:25');assert.equal(P.cached(s.location,k).times.Fajr,'05:25');assert.equal(P.cached(s.location,M.shift(k,-1)),null);
-console.log('PASS: state validation, 14 prayer items, required/optional, exclusion, Quran progress, past day, new round, habit archive, persistence, invalid backup, date and mocked prayer API/cache.');
+assert.equal(P.afterMaghrib(entry,'2027-01-02',new Date('2027-01-02T15:09:00Z')),false);
+assert.equal(P.afterMaghrib(entry,'2027-01-02',new Date('2027-01-02T15:10:00Z')),true);
+assert.equal(P.afterMaghrib(entry,'2027-01-01',new Date('2027-01-02T15:10:00Z')),false);
+console.log('PASS: state validation, 17 prayer items, required/optional, exclusion, Quran progress, past day, new round, habit archive, persistence, invalid backup, date and mocked prayer API/cache.');
 })().catch(e=>{console.error(e);process.exit(1)});

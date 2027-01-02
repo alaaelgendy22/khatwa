@@ -16,12 +16,12 @@ for(let i=0;i<365;i++){const k=M.shift('2027-01-01',i),h=C.parts(k),e=C.events(k
  for(const id of e)seen[id]=true;
  if(h.month===12&&h.day===13){assert.ok(e.includes('tashriq'));assert.ok(!e.includes('white'));assert.ok(!e.includes('weekly'))}
  if(h.month===10&&h.day===1||h.month===12&&h.day===10){assert.ok(!e.includes('weekly'));assert.equal(C.kind(e),'no-fast')}
- if(h.month===9){assert.ok(e.includes('ramadan'));assert.ok(!e.includes('white'));assert.equal(C.kind(e),'required')}
+ if(h.month===9){assert.ok(e.includes('ramadan'));assert.ok(!e.includes('white'));assert.ok(!e.includes('weekly'));assert.equal(C.kind(e),'required');assert.equal(e.includes('lastTenStart'),h.day===20);assert.equal(e.includes('lastTen'),h.day>=21)}
  if(h.month===1&&h.day===10)assert.ok(e.includes('ashura'));
  if(h.month===12&&h.day===9)assert.ok(e.includes('arafa'));
  const g=C.grid(k,'hijri',0);assert.ok(g.days.length===29||g.days.length===30);assert.ok(g.days.includes(k));assert.ok(g.blanks>=0&&g.blanks<7);
 }
-for(const id of ['sacred','ramadan','ashura','arafa','fitr','adha','tashriq','white','weekly','friday','shawwal','shaaban','muharram','firstTen','lastTen'])assert.ok(seen[id],id);
+for(const id of ['sacred','ramadan','ashura','arafa','fitr','adha','tashriq','white','weekly','friday','shawwal','shaaban','muharram','firstTen','lastTenStart','lastTen'])assert.ok(seen[id],id);
 assert.equal(C.parts('2027-01-01',1).day,C.parts('2027-01-02',0).day);
 assert.equal(C.grid('2027-01-01','gregorian',0).days.length,31);
 console.log('PASS: v1 migration preserved prayer/Quran/habits; local name/duas; 365 dates; sacred months, seasons, fasting exceptions, Ramadan, calendar month boundaries and offset.');

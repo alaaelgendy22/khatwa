@@ -23,13 +23,22 @@ window.KhatwaPrayer=(()=>{
       return entry;
     }finally{clearTimeout(timeout)}
   }
-  function next(entry,date){
+  function localClock(entry,now=new Date()){
     if(!entry)return null;
     try{
-      const parts=new Intl.DateTimeFormat('en-CA',{timeZone:entry.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(new Date());
-      const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));if(`${p.year}-${p.month}-${p.day}`!==date)return null;
-      return names.filter(n=>n!=='Sunrise').find(n=>entry.times[n]>`${p.hour}:${p.minute}`)||null;
+      const parts=new Intl.DateTimeFormat('en-CA',{timeZone:entry.zone,year:'numeric',month:'2-digit',day:'2-digit',hour:'2-digit',minute:'2-digit',hourCycle:'h23'}).formatToParts(now);
+      const p=Object.fromEntries(parts.map(x=>[x.type,x.value]));
+      return {day:`${p.year}-${p.month}-${p.day}`,time:`${p.hour}:${p.minute}`};
     }catch{return null}
   }
-  return {cached,fetchTimes,next};
+  function next(entry,date,now=new Date()){
+    const clock=localClock(entry,now);
+    if(!clock||clock.day!==date)return null;
+    return names.filter(n=>n!=='Sunrise').find(n=>entry.times[n]>clock.time)||null;
+  }
+  function afterMaghrib(entry,date,now=new Date()){
+    const clock=localClock(entry,now);
+    return !!clock&&clock.day===date&&clock.time>=entry.times.Maghrib;
+  }
+  return {cached,fetchTimes,next,afterMaghrib};
 })();

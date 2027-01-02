@@ -14,7 +14,7 @@
   function openApp(){
     if(started)return;started=true;
     gate.hidden=true;shell.hidden=false;nav.hidden=false;
-    const script=document.createElement('script');script.src='./js/app.js?v=3';
+    const script=document.createElement('script');script.src='./js/app.js?v=4';
     script.onerror=()=>{lock('تعذر تحميل التطبيق. اتصلي بالإنترنت وأعيدي المحاولة.');};
     document.body.append(script);
   }

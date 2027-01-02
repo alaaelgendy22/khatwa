@@ -1,0 +1,30 @@
+/* Render the actual app and drive its handlers with a lightweight DOM fixture. */
+const assert=require('node:assert/strict'),fs=require('node:fs'),vm=require('node:vm');
+const store=new Map(),listeners={},elements=new Map();
+const localStorage={getItem:k=>store.get(k)||null,setItem:(k,v)=>store.set(k,v)};
+const element=selector=>{if(!elements.has(selector))elements.set(selector,{innerHTML:'',textContent:'',open:false,events:{},setAttribute(){},addEventListener(k,f){this.events[k]=f},showModal(){this.open=true},close(){this.open=false}});return elements.get(selector)};
+const document={querySelector:element,querySelectorAll:()=>[],documentElement:{dataset:{}},addEventListener:(t,f)=>listeners[t]=f};
+const fixed=new Date('2027-01-01T17:00:00Z');
+class FixedDate extends Date{constructor(...args){super(...(args.length?args:[fixed.getTime()]))}static now(){return fixed.getTime()}}
+const ctx=vm.createContext({window:{KhatwaAuth:{},scrollTo(){},addEventListener(){}},document,Date:FixedDate,Intl,localStorage,scrollY:0,navigator:{},location:{protocol:'https:'},matchMedia:()=>({matches:false,addEventListener(){}}),setTimeout:()=>0,clearTimeout(){},setInterval(){},FormData:class{getAll(){return ['Fajr']}},fetch:async()=>({ok:true,json:async()=>({duas:[]})}),console});
+const load=f=>vm.runInContext(fs.readFileSync(__dirname+'/../'+f,'utf8'),ctx);
+for(const f of ['js/model.js','js/prayer.js','data/calendar.js','js/calendar.js','data/prayer-guide.js'])load(f);
+const M=ctx.window.KhatwaModel, dayKey='2027-01-01',s=M.fresh();s.profile.name='آلاء';M.day(s,dayKey).prayers['asr-s']=true;
+M.scopeAccount('11111111-1111-4111-8111-111111111111');M.save(s);
+const entry={zone:'Africa/Cairo',times:{Fajr:'05:25',Sunrise:'06:55',Dhuhr:'12:05',Asr:'15:00',Maghrib:'17:10',Isha:'18:36'}};
+ctx.window.KhatwaPrayer.cached=()=>entry;
+load('js/app.js');
+const html=()=>element('#view').innerHTML;
+const click=(action,other={})=>listeners.click({target:{closest:()=>({dataset:{action,...other},disabled:false})}});
+assert.match(html(),/آلاء/);assert.match(html(),/بعد المغرب: ليلة/);
+const group=title=>html().split('<article class="panel prayer-group">').find(x=>x.startsWith('<div class="prayer-head"><h3>'+title+'</h3>'));
+assert.match(group('العصر'),/data-id="asr-f"/);assert.doesNotMatch(group('العصر'),/data-id="asr-s"/);assert.match(group('السنن الأخرى والنوافل'),/data-id="asr-s" role="checkbox" aria-checked="true"/);
+assert.match(html(),/sunnah.com\/tirmidhi:430/);assert.doesNotMatch(html(),/تسجيل الصيام \(اختياري\)/);
+click('friday-mode',{mode:'jumuah'});assert.match(html(),/data-id="jumuah-f"/);assert.doesNotMatch(html(),/data-id="dhuhr-f"/);
+click('toggle-prayer',{id:'jumuah-f'});assert.equal(M.read().state.days[dayKey].extraPrayers['jumuah-f'],true);
+click('exempt');assert.equal(element('#dialog').open,true);assert.match(element('#dialogBody').innerHTML,/name="excused"/);
+element('#dialogForm').events.submit({preventDefault(){},currentTarget:{}});assert.equal(M.read().state.days[dayKey].excused[0],'Fajr');
+assert.match(html(),/data-id="fajr-f" role="checkbox" aria-checked="false" disabled/);
+assert.equal(M.read().state.days[dayKey].prayers['asr-s'],true);
+click('goto-calendar');assert.match(html(),/تبدأ العشر الأواخر عند المغرب/);assert.match(html(),/أيام التشريق/);
+console.log('PASS: rendered signed-in UI fixture, old Asr mark, separate groups, sources, Maghrib night, Friday mode, per-prayer excuse, calendar.');
